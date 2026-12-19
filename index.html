@@ -1,82 +1,263 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DuoConnect</title>
 <style>
-:root{--bg:#0b0d12;--panel:#141821;--line:#232a38;--fg:#e8ecf4;--mut:#8b95a9;--acc:#6c8cff;--bad:#ff5c6c;--ok:#3ddc97}
+:root{--bg:#0a0c11;--panel:#141821;--panel2:#1b2234;--line:#262e42;--fg:#e8ecf4;--mut:#8b95a9;--acc:#6c8cff;--bad:#ff5c6c;--ok:#3ddc97}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:radial-gradient(1200px 600px at 20% -10%,#1a2140,transparent),var(--bg);color:var(--fg);font:15px Inter,Segoe UI,system-ui,sans-serif;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:12px;padding:14px 22px}.logo{font-weight:700;font-size:20px}.logo b{color:var(--acc)}
-#st{margin-left:auto;color:var(--mut)}#st.ok{color:var(--ok)}#st.bad{color:var(--bad)}
-#stage{flex:1;min-height:0;padding:0 22px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.tile{position:relative;background:#000;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
-.tile video{flex:1;min-height:0;width:100%;object-fit:contain;background:#05060a}
-.ph{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:var(--panel);color:var(--mut);font-size:20px}.cam-off .ph{display:flex}
-.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border-top:1px solid var(--line)}.bar span{color:var(--mut);min-width:80px}.bar input{flex:1;accent-color:var(--acc)}
-#pip{position:absolute;right:12px;top:12px;width:34%;border-radius:12px;overflow:hidden;border:1px solid var(--line);z-index:2;display:none;background:#000}#pip video{width:100%;display:block}
-#pip input{width:100%;accent-color:var(--acc)}
-#ctl{display:flex;justify-content:center;gap:10px;padding:12px 14px 6px;flex-wrap:wrap}
-#rc{display:flex;justify-content:center;align-items:center;gap:8px;padding:4px 14px 8px;flex-wrap:wrap}
-#rc .lbl{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;cursor:pointer}button:hover{border-color:var(--acc)}button.off{background:var(--bad);border-color:var(--bad)}
-button.rx{font-size:20px;padding:6px 10px}
-button.cmd{background:var(--acc);border-color:var(--acc);font-weight:600}
-select,input[type=text]{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
-#tt{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;opacity:0;transition:opacity .2s;pointer-events:none}#tt.on{opacity:1}
-@media(max-width:800px){#stage{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+body{background:radial-gradient(1100px 600px at 15% -10%,color-mix(in srgb,var(--acc) 22%,transparent),transparent),var(--bg);color:var(--fg);font:15px Inter,"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;padding:12px 18px}
+.logo{font-weight:800;font-size:21px;letter-spacing:-.02em}.logo b{color:var(--acc)}
+.pill{display:flex;gap:7px;align-items:center;padding:7px 13px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--mut);font-size:13px}
+.pill .d{width:8px;height:8px;border-radius:50%;background:var(--mut)}.pill.ok{color:var(--fg)}.pill.ok .d{background:var(--ok);box-shadow:0 0 8px var(--ok)}.pill.bad .d{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+button{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 14px;cursor:pointer;transition:border-color .15s,background .15s}
+button:hover{border-color:var(--acc)}button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.ib{width:40px;height:40px;padding:0;display:grid;place-items:center;font-size:18px;position:relative}
+.ib i{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--bad);display:none}
+#stage{flex:1;min-height:0;display:grid;gap:12px;padding:0 18px}
+#stage.focus{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}#stage.focus #tS{grid-row:1/3}
+#stage.grid{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr}
+.tile{position:relative;background:#000;border:1px solid var(--line);border-radius:22px;overflow:hidden;min-height:0}
+.tile video,.tile canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#05060a}
+.lbl{position:absolute;left:12px;top:12px;padding:4px 11px;border-radius:999px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);font-size:12px;font-weight:600;z-index:2}
+.ph{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;color:var(--mut);background:radial-gradient(500px 300px at 50% 40%,#161c2e,#080a10);z-index:1;text-align:center}
+.ph[hidden]{display:none}.ph .e{font-size:44px}
+.vol{position:absolute;left:12px;right:12px;bottom:10px;display:flex;gap:8px;align-items:center;opacity:0;transition:.2s;z-index:3}.tile:hover .vol{opacity:1}.vol input{flex:1}
+input[type=range]{accent-color:var(--acc)}
+#dock{display:flex;flex-direction:column;gap:10px;padding:12px 18px 14px;align-items:center}
+.omebtns{display:flex;gap:12px;width:min(680px,100%)}
+.ome{flex:1;height:74px;border:0;border-bottom:6px solid;border-radius:20px;font-size:26px;font-weight:800;color:#fff;letter-spacing:.01em;transition:transform .05s;touch-action:manipulation}
+.ome:active,.ome.press{transform:translateY(4px);border-bottom-width:2px}
+#bStart{background:#58c69b;border-color:#37976f}#bStop{background:#f2918a;border-color:#c0645d}
+.locked .ome{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.rx{font-size:21px;padding:5px 11px;border-radius:14px}.rx:active{transform:scale(1.25)}
+#tt{position:fixed;left:50%;bottom:150px;transform:translateX(-50%) translateY(10px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;opacity:0;transition:.2s;pointer-events:none;z-index:30}#tt.on{opacity:1;transform:translateX(-50%)}
+/* drawer */
+#dr{position:fixed;top:0;right:0;bottom:0;width:370px;max-width:100%;background:rgba(17,21,31,.97);backdrop-filter:blur(16px);border-left:1px solid var(--line);transform:translateX(105%);transition:transform .25s;z-index:20;display:flex;flex-direction:column}
+#dr.open{transform:none}
+.dh{display:flex;align-items:center;padding:14px 16px;font-weight:700;font-size:16px}.dh button{margin-left:auto}
+.tabs{display:flex;gap:4px;padding:0 12px}.tabs button{flex:1;border:0;background:transparent;color:var(--mut);font-weight:600;padding:9px 0}.tabs button.on{background:var(--panel2);color:#fff}
+.pg{display:none;flex-direction:column;gap:10px;padding:14px 16px;overflow:auto;flex:1}.pg.on{display:flex}
+.sec{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+select,input[type=text]{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none}input:focus,select:focus{border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:6px 11px;border-radius:999px;font-size:13px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.seg button{padding:8px 0;font-size:13px}
+.sl{display:grid;grid-template-columns:90px 1fr 48px;align-items:center;gap:8px;font-size:13px;color:var(--mut)}.sl output{text-align:right;color:var(--fg)}
+.sw{display:flex;align-items:center;gap:10px;cursor:pointer}.sw input{display:none}
+.sw span{width:38px;height:22px;border-radius:12px;background:#2a3245;position:relative;flex:none;transition:.15s}
+.sw span::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+span{background:var(--acc)}.sw input:checked+span::after{left:19px}
+.meter{height:8px;border-radius:6px;background:var(--bg);border:1px solid var(--line);overflow:hidden}.meter div{height:100%;width:0;background:linear-gradient(90deg,var(--ok),#ffd24d,var(--bad));transition:width .08s}
+.sw2{display:flex;gap:8px}.sw2 i{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent}.sw2 i.on{border-color:#fff}
+#log{flex:1;min-height:160px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.msg{padding:7px 12px;border-radius:14px;max-width:85%;word-break:break-word}.msg.me{align-self:flex-end;background:var(--acc)}.msg.them{align-self:flex-start;background:var(--panel2)}
+.hint{color:var(--mut);font-size:12px;line-height:1.5}
+@media(max-width:800px){#stage.focus,#stage.grid{grid-template-columns:1fr 1fr;grid-template-rows:2fr 1fr}#stage.focus #tS,#stage.grid #tS{grid-column:1/3;grid-row:1}.ome{height:62px;font-size:21px}}
 </style></head><body>
-<header><div class="logo">Duo<b>Connect</b></div><div id="st">Starting…</div></header>
-<section id="stage">
- <div class="tile" id="t1"><video id="v1" autoplay playsinline muted></video><div class="ph">Camera off</div><div class="bar"><span>You</span></div></div>
- <div class="tile"><video id="v2" autoplay playsinline></video>
-  <div id="pip"><video id="vs" autoplay playsinline></video><input type="range" id="s3" min="0" max="100" value="100" title="Stranger volume"></div>
-  <div class="bar"><span>Your friend</span><input type="range" id="s2" min="0" max="100" value="100"></div></div>
+<div class="top">
+ <div class="logo">Duo<b>Connect</b></div>
+ <div id="stp" class="pill"><span class="d"></span><span id="stT">Starting…</span></div>
+ <div style="flex:1"></div>
+ <div class="pill" title="Latency to host">⚡ <span id="png">–</span></div>
+ <button class="ib" id="bFs" title="Fullscreen (F)">⛶</button>
+ <button class="ib" id="bSet" title="Settings">⚙<i id="unr"></i></button>
+</div>
+<section id="stage" class="focus">
+ <div class="tile" id="tS"><video id="vs" autoplay playsinline></video>
+  <div class="ph" id="phS"><div class="e">📡</div><div>Waiting for a stranger…</div><small>Press Start</small></div>
+  <span class="lbl">Stranger</span><div class="vol">🔊<input type="range" id="s3" min="0" max="100" value="100"></div></div>
+ <div class="tile" id="tH"><video id="v2" autoplay playsinline></video>
+  <div class="ph" id="phH"><div class="e">🎥</div><div>Connecting to host…</div></div>
+  <span class="lbl">Host</span><div class="vol">🔊<input type="range" id="s2" min="0" max="100" value="100"></div></div>
+ <div class="tile" id="tY"><canvas id="cv" width="1280" height="720"></canvas><div class="ph" id="phY" hidden><div class="e">🚫</div><div>Camera off</div></div><span class="lbl">You</span></div>
 </section>
-<div id="ctl"><button id="mic">Mute</button><button id="cam">Camera off</button><button class="cmd" data-c="skip">⏭ Skip</button><button class="cmd" data-c="stop">⏹ Stop</button><button class="cmd" data-c="start">▶ Start</button><button class="off" id="end">Leave</button></div>
-<div id="rc">
- <span class="lbl">React</span>
- <button class="rx" data-r="❤️">❤️</button><button class="rx" data-r="😂">😂</button><button class="rx" data-r="🔥">🔥</button><button class="rx" data-r="👏">👏</button><button class="rx" data-r="😮">😮</button><button class="rx" data-r="🎉">🎉</button><button class="rx" data-r="💀">💀</button><button class="rx" data-r="🥰">🥰</button>
+<div id="dock">
+ <div class="omebtns"><button class="ome" id="bStart" data-c="start">▶ Start</button><button class="ome" id="bStop" data-c="stop">⏹ Stop</button></div>
+ <div class="row"><button id="mic">🎤 Mute</button><button id="cam">📷 Camera off</button><button id="end" style="background:var(--bad);border-color:var(--bad)">Leave</button></div>
+ <div class="row" id="rxr"></div>
 </div>
-<div id="rc">
- <select id="lay"><option value="split">Layout: split</option><option value="pip">Layout: big + corner</option><option value="me">Only host</option><option value="friend">Only me</option></select>
- <select id="fx"><option value="none">Effect: none</option><option value="bw">Black &amp; white</option><option value="sepia">Sepia</option><option value="invert">Invert</option><option value="blur">Blur</option><option value="neon">Neon</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="dream">Dreamy</option><option value="contrast">Punchy</option><option value="pixel">Pixelate</option></select>
- <select id="emo"><option value="">Falling: none</option><option>❤️</option><option>🔥</option><option>⭐</option><option>🎉</option><option>❄️</option><option>💸</option><option>🌸</option><option>👻</option></select>
- <input type="text" id="cap" placeholder="Caption" maxlength="60">
- <input type="text" id="nm" placeholder="My name" maxlength="30">
-</div>
-<div id="dg" style="text-align:center;color:var(--mut);font-size:12px;padding-bottom:10px"></div>
 <div id="tt"></div>
+
+<aside id="dr">
+ <div class="dh">Settings<button id="dX">✕</button></div>
+ <div class="tabs"><button class="on" data-t="cam">📷 Camera</button><button data-t="mic">🎤 Mic</button><button data-t="look">🎨 Look</button><button data-t="chat">💬 Chat</button></div>
+ <div class="pg on" id="pg_cam">
+  <div class="sec">Device</div><select id="selCam"></select>
+  <select id="selRes"><option value="1280x720">720p (best)</option><option value="854x480">480p</option><option value="640x360">360p (weak connection)</option></select>
+  <div class="sec">Adjust my picture</div><div id="sliders"></div>
+  <div class="sec">Filter</div><div class="chips" id="presets"></div>
+  <label class="sw"><input type="checkbox" id="flip"><span></span>Flip my camera</label>
+  <button id="rst">Reset camera settings</button>
+ </div>
+ <div class="pg" id="pg_mic">
+  <div class="sec">Device</div><select id="selMic"></select>
+  <div class="sec">Level</div><div class="meter"><div id="lvl"></div></div>
+  <label class="sw"><input type="checkbox" id="ec" checked><span></span>Echo cancellation</label>
+  <label class="sw"><input type="checkbox" id="ns" checked><span></span>Noise suppression</label>
+  <label class="sw"><input type="checkbox" id="ag" checked><span></span>Auto gain</label>
+  <div class="hint">Use headphones to avoid echo. The level bar starts moving after your first click on the page.</div>
+ </div>
+ <div class="pg" id="pg_look">
+  <div class="sec">Stream layout (what the stranger sees)</div>
+  <div class="seg" id="lay"><button data-v="split">Split</button><button data-v="pip">PiP</button><button data-v="me">Host</button><button data-v="friend">Me</button></div>
+  <div class="sec">Stream effect</div><div class="chips" id="fxs"></div>
+  <div class="sec">Falling emoji</div><div class="chips" id="ems"></div>
+  <div class="sec">Caption &amp; name</div>
+  <input type="text" id="cap" placeholder="Caption on stream" maxlength="60"><input type="text" id="nm" placeholder="My name tag" maxlength="30">
+  <label class="sw"><input type="checkbox" id="kMirror"><span></span>Mirror stream</label>
+  <label class="sw"><input type="checkbox" id="kSwap"><span></span>Swap sides</label>
+  <label class="sw"><input type="checkbox" id="kScan"><span></span>Scanlines</label>
+  <label class="sw"><input type="checkbox" id="kVig"><span></span>Vignette</label>
+  <div class="sec">This page</div>
+  <div class="seg" style="grid-template-columns:1fr 1fr" id="pgl"><button data-v="focus">Focus</button><button data-v="grid">3 equal</button></div>
+  <div class="sw2" id="theme"></div>
+  <div class="hint">Hotkeys: Space / → Start · Esc / ← Stop · M mic · C camera · F fullscreen · double-click a tile = fullscreen it</div>
+  <div class="hint" id="dg"></div>
+ </div>
+ <div class="pg" id="pg_chat">
+  <div id="log"></div>
+  <div style="display:flex;gap:8px"><input type="text" id="ci" placeholder="Message to host" maxlength="300"><button class="on" id="cs">➤</button></div>
+ </div>
+</aside>
+
 <script src="peerjs.min.js"></script>
 <script>
-const $=i=>document.getElementById(i), st=(t,c)=>{$('st').textContent=t;$('st').className=c||''};
+const $=i=>document.getElementById(i);
 const Pc=window.Peer||window.peerjs.Peer, hid=location.hash.slice(1);
-let local,peer,conn,PC,tto;
-const toast=t=>{const e=$('tt');e.textContent=t;e.classList.add('on');clearTimeout(tto);tto=setTimeout(()=>e.classList.remove('on'),2200)};
+const st=(t,c)=>{$('stT').textContent=t;$('stp').className='pill '+(c||'')};
+let peer,conn,callObj,PC,tto,camStream,micTrack,hasCam=false,camOn=true,muted=false,allow=true,ac,an,msrc;
+const toast=t=>{const e=$('tt');e.textContent=t;e.classList.add('on');clearTimeout(tto);tto=setTimeout(()=>e.classList.remove('on'),2000)};
 const send=o=>{if(conn&&conn.open){conn.send(o);return true}toast('Not connected to host yet');return false};
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+
+/* ---------- camera pipeline: raw camera -> canvas (adjustments) -> sent track. Worker timer so it never throttles in background ---------- */
+const raw=document.createElement('video');raw.muted=true;raw.autoplay=raw.playsInline=true;raw.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';document.body.appendChild(raw);
+const out=$('cv'),c2=out.getContext('2d'),W=1280,H=720;
+const ADJ=Object.assign({br:100,co:100,sa:100,hue:0,zoom:100,flip:false,preset:'none'},store.get('dc_adj',{}));
+const PRE={none:'',bw:' grayscale(1)',warm:' sepia(.35) saturate(1.3)',cool:' hue-rotate(160deg) saturate(1.2)',vivid:' saturate(1.6) contrast(1.15)',soft:' blur(1px) brightness(1.08)'};
+function draw(){
+ c2.fillStyle='#05060a';c2.fillRect(0,0,W,H);
+ const on=camOn&&hasCam&&raw.videoWidth;
+ $('phY').hidden=!!on;
+ if(!on)return;
+ c2.save();
+ c2.filter=`brightness(${ADJ.br}%) contrast(${ADJ.co}%) saturate(${ADJ.sa}%) hue-rotate(${ADJ.hue}deg)`+(PRE[ADJ.preset]||'');
+ if(ADJ.flip){c2.translate(W,0);c2.scale(-1,1)}
+ const vw=raw.videoWidth,vh=raw.videoHeight,s=Math.max(W/vw,H/vh)*ADJ.zoom/100,sw=W/s,sh=H/s;
+ c2.drawImage(raw,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,W,H);
+ c2.restore();
+}
+try{const wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'],{type:'text/javascript'})));wk.onmessage=draw}catch{setInterval(draw,33)}
+
+async function fillDevices(){
+ try{const ds=await navigator.mediaDevices.enumerateDevices();
+ const fill=(id,kind,cur)=>{const s=$(id);s.innerHTML='';ds.filter(d=>d.kind===kind).forEach((d,i)=>s.add(new Option(d.label||kind+' '+(i+1),d.deviceId)));if(cur)s.value=cur};
+ fill('selCam','videoinput',camStream&&camStream.getVideoTracks()[0]&&camStream.getVideoTracks()[0].getSettings().deviceId);
+ fill('selMic','audioinput',micTrack&&micTrack.getSettings().deviceId);}catch{}
+}
+async function startCam(){
+ const [w,h]=$('selRes').value.split('x').map(Number),id=$('selCam').value;
+ camStream&&camStream.getTracks().forEach(t=>t.stop());
+ try{camStream=await navigator.mediaDevices.getUserMedia({video:{deviceId:id?{exact:id}:undefined,width:{ideal:w},height:{ideal:h}}});raw.srcObject=camStream;raw.play().catch(()=>{});hasCam=true;toast('Camera switched ✓')}
+ catch(e){hasCam=false;toast('Camera error: '+e.name)}
+}
+function hookMeter(t){try{ac=ac||new AudioContext();msrc&&msrc.disconnect();msrc=ac.createMediaStreamSource(new MediaStream([t]));an=an||ac.createAnalyser();an.fftSize=256;msrc.connect(an)}catch{}}
+setInterval(()=>{if(!an)return;const d=new Uint8Array(an.fftSize);an.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));$('lvl').style.width=Math.min(100,m*1.6)+'%'},80);
+addEventListener('pointerdown',()=>{ac&&ac.resume()});
+async function startMic(){
+ const id=$('selMic').value;
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:$('ec').checked,noiseSuppression:$('ns').checked,autoGainControl:$('ag').checked}});
+  const t=s.getAudioTracks()[0];t.enabled=!muted;const old=micTrack;micTrack=t;
+  const snd=callObj&&callObj.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='audio');
+  if(snd)await snd.replaceTrack(t);else toast('No active audio channel — reload the page to use the mic');
+  old&&old.stop();hookMeter(t);toast('Microphone switched ✓')}
+ catch(e){toast('Mic error: '+e.name)}
+}
+
+/* ---------- connect ---------- */
 (async()=>{
  if(!hid)return st('Invalid link','bad');
- const A={echoCancellation:true,noiseSuppression:true,autoGainControl:true},V={width:{ideal:1280},height:{ideal:720}};let err;
- for(const c of [{audio:A,video:V},{audio:A,video:false},{audio:false,video:V}]){try{local=await navigator.mediaDevices.getUserMedia(c);break}catch(e){err=e}}
- if(!local)return st('Cannot use camera/microphone: '+err.name+(err.message?' - '+err.message:''),'bad');
- if(!local.getVideoTracks().length){$('t1').classList.add('cam-off');$('t1').querySelector('.bar span').textContent='NO CAMERA — only mic is sent';}
- $('v1').srcObject=local; peer=new Pc();
- peer.on('open',()=>{ conn=peer.connect(hid);
-   conn.on('open',()=>{const n=$('nm').value.trim();if(n)send({set:{n2:n}})});
-   conn.on('data',d=>{if(d&&d.ack)toast(d.ok?'✓ '+d.ack.toUpperCase():'✗ '+(d.why||'Ome.tv button not found — host must use 📌 Learn'))});
-   const c=peer.call(hid,local,{metadata:{t:'friend'}}); st('Connecting…');
-   c.on('stream',s=>{$('v2').srcObject=s;$('v2').play().catch(()=>{});st('Negotiating…');const pc=PC=c.peerConnection,upd=()=>{const x=pc.iceConnectionState;if(x==='connected'||x==='completed')st('Connected','ok');else if(x==='failed')st('Media could not connect (network blocks the direct link)','bad');};pc.addEventListener('iceconnectionstatechange',upd);upd();}); c.on('close',()=>{$('v2').srcObject=null;st('Host left','bad')}); });
- peer.on('call',c=>{ if(!c.metadata||c.metadata.t!=='stranger')return c.close(); c.answer();
-   c.on('stream',s=>{$('vs').srcObject=s;$('pip').style.display='block'}); c.on('close',()=>{$('vs').srcObject=null;$('pip').style.display='none'}); });
+ const A={echoCancellation:true,noiseSuppression:true,autoGainControl:true},V={width:{ideal:1280},height:{ideal:720}};let first,err;
+ for(const c of [{audio:A,video:V},{audio:A,video:false},{audio:false,video:V}]){try{first=await navigator.mediaDevices.getUserMedia(c);break}catch(e){err=e}}
+ if(!first)return st('Cannot use camera/microphone: '+err.name,'bad');
+ camStream=new MediaStream(first.getVideoTracks());micTrack=first.getAudioTracks()[0]||null;
+ hasCam=camStream.getVideoTracks().length>0;raw.srcObject=camStream;raw.play().catch(()=>{});
+ if(micTrack)hookMeter(micTrack);
+ if(!hasCam)toast('No camera found — only mic is sent');
+ await fillDevices();navigator.mediaDevices.addEventListener('devicechange',fillDevices);
+ draw();
+ const outS=new MediaStream([out.captureStream(30).getVideoTracks()[0]].concat(micTrack?[micTrack]:[]));
+ peer=new Pc();
+ peer.on('open',()=>{
+  conn=peer.connect(hid);
+  conn.on('open',()=>{const n=$('nm').value.trim();if(n)send({set:{n2:n}});send({cam:camOn})});
+  conn.on('data',d=>{if(!d)return;
+   if(d.ack)toast(d.ok?'✓ '+d.ack.toUpperCase():'✗ '+(d.why||'Ome.tv button not found — host: use Button setup'));
+   if(d.allow!==undefined){allow=!!d.allow;document.body.classList.toggle('locked',!allow);if(!allow)toast('Host turned off remote Start/Stop')}
+   if(d.pong!==undefined)$('png').textContent=(Date.now()-d.pong)+' ms';
+   if(typeof d.chat==='string'){chatAdd('them',d.chat.slice(0,300));if(!$('dr').classList.contains('open')||!$('pg_chat').classList.contains('on')){$('unr').style.display='block';toast('💬 '+d.chat.slice(0,60))}}});
+  callObj=peer.call(hid,outS,{metadata:{t:'friend'}});st('Connecting…');
+  callObj.on('stream',s=>{$('v2').srcObject=s;$('v2').play().catch(()=>{});$('phH').hidden=true;st('Negotiating…');const pc=PC=callObj.peerConnection,upd=()=>{const x=pc.iceConnectionState;if(x==='connected'||x==='completed')st('Connected','ok');else if(x==='failed')st('Media could not connect (network blocks the direct link)','bad')};pc.addEventListener('iceconnectionstatechange',upd);upd()});
+  callObj.on('close',()=>{$('v2').srcObject=null;$('phH').hidden=false;st('Host left','bad')});
+ });
+ peer.on('call',c=>{if(!c.metadata||c.metadata.t!=='stranger')return c.close();c.answer();
+  c.on('stream',s=>{$('vs').srcObject=s;$('phS').hidden=true;$('vs').play().catch(()=>{})});
+  c.on('close',()=>{$('vs').srcObject=null;$('phS').hidden=false})});
  peer.on('error',e=>st(e.type==='peer-unavailable'?'Host not found — is Start Duo active?':'Error: '+e.type,'bad'));
 })();
-setInterval(async()=>{if(!PC)return;let rf=0,sf=0;(await PC.getStats()).forEach(r=>{if(r.kind==='video'){if(r.type==='inbound-rtp')rf=r.framesDecoded||0;if(r.type==='outbound-rtp')sf=r.framesEncoded||0}});const vt=local&&local.getVideoTracks()[0];$('dg').textContent='Receiving video: '+rf+' frames · Sending video: '+sf+' frames · your camera: '+(vt?(vt.muted?'NO FRAMES (muted)':vt.readyState):'none');},1000);
-document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>send({cmd:b.dataset.c}));
-document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>send({react:b.dataset.r}));
-$('lay').onchange=e=>send({set:{layout:e.target.value}});
-$('fx').onchange=e=>send({set:{fx:e.target.value}});
-$('emo').onchange=e=>send({set:{emo:e.target.value}});
+setInterval(()=>{if(conn&&conn.open)conn.send({ping:Date.now()})},2000);
+setInterval(async()=>{if(!PC)return;let rf=0,sf=0;(await PC.getStats()).forEach(r=>{if(r.kind==='video'){if(r.type==='inbound-rtp')rf=r.framesDecoded||0;if(r.type==='outbound-rtp')sf=r.framesEncoded||0}});$('dg').textContent='Video in: '+rf+' frames · out: '+sf+' frames'},1000);
+
+/* ---------- Ome-style Start / Stop: fire on pointerdown, zero delay ---------- */
+const cmd=k=>{if(!allow){toast('Host turned off remote Start/Stop');return}if(send({cmd:k})){const b=k==='stop'?$('bStop'):$('bStart');b.classList.add('press');setTimeout(()=>b.classList.remove('press'),90)}};
+document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();cmd(b.dataset.c)}));
+addEventListener('keydown',e=>{
+ if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range')return;
+ if(e.code==='Space'||e.code==='ArrowRight'){e.preventDefault();cmd('start')}
+ else if(e.code==='ArrowLeft'){cmd('stop')}
+ else if(e.code==='Escape'){$('dr').classList.contains('open')?$('dr').classList.remove('open'):cmd('stop')}
+ else if(e.code==='KeyM')$('mic').click();else if(e.code==='KeyC')$('cam').click();else if(e.code==='KeyF')$('bFs').click();
+});
+
+/* ---------- reactions & look controls (sent to host) ---------- */
+['❤️','😂','🔥','👏','😮','🎉','💀','🥰','😎','🤡','💯','👀'].forEach(e=>{const b=document.createElement('button');b.className='rx';b.textContent=e;b.addEventListener('pointerdown',ev=>{ev.preventDefault();send({react:e})});$('rxr').appendChild(b)});
+const LK={layout:'split',fx:'none',emo:''};
+function mark(box,key){box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===LK[key]))}
+[['Off','none'],['B&W','bw'],['Sepia','sepia'],['Invert','invert'],['Blur','blur'],['Neon','neon'],['Warm','warm'],['Cool','cool'],['Dream','dream'],['Punchy','contrast'],['Pixel','pixel']].forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.dataset.v=v;$('fxs').appendChild(b)});
+['','❤️','🔥','⭐','🎉','❄️','💸','🌸','👻'].forEach(v=>{const b=document.createElement('button');b.textContent=v||'✕';b.dataset.v=v;$('ems').appendChild(b)});
+$('lay').onclick=e=>{const v=e.target.dataset.v;if(!v)return;LK.layout=v;mark($('lay'),'layout');send({set:{layout:v}})};
+$('fxs').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;LK.fx=v;mark($('fxs'),'fx');send({set:{fx:v}})};
+$('ems').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;LK.emo=v;mark($('ems'),'emo');send({set:{emo:v}})};
+mark($('lay'),'layout');mark($('fxs'),'fx');mark($('ems'),'emo');
 $('cap').oninput=e=>send({set:{cap:e.target.value}});
-$('nm').oninput=e=>{localStorage.setItem('dc_nm',e.target.value);send({set:{n2:e.target.value}})};
-$('nm').value=localStorage.getItem('dc_nm')||'';
-$('mic').onclick=()=>{const t=local.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;$('mic').textContent=t.enabled?'Mute':'Unmute';$('mic').classList.toggle('off',!t.enabled)};
-$('cam').onclick=()=>{const t=local.getVideoTracks()[0];if(!t)return;t.enabled=!t.enabled;$('cam').textContent=t.enabled?'Camera off':'Camera on';$('cam').classList.toggle('off',!t.enabled);$('t1').classList.toggle('cam-off',!t.enabled);conn&&conn.open&&conn.send({cam:t.enabled})};
-$('s2').oninput=e=>$('v2').volume=e.target.value/100; $('s3').oninput=e=>$('vs').volume=e.target.value/100;
-$('end').onclick=()=>{local&&local.getTracks().forEach(t=>t.stop());peer&&peer.destroy();st('Left')};
+$('nm').value=localStorage.getItem('dc_nm')||'';$('nm').oninput=e=>{localStorage.setItem('dc_nm',e.target.value);send({set:{n2:e.target.value}})};
+[['kMirror','mirror'],['kSwap','swap'],['kScan','scan'],['kVig','vig']].forEach(([id,k])=>$(id).onchange=e=>send({set:{[k]:e.target.checked}}));
+
+/* ---------- my camera adjustments ---------- */
+const SL=[['br','Brightness',50,150,'%'],['co','Contrast',50,150,'%'],['sa','Saturation',0,200,'%'],['hue','Hue',-90,90,'°'],['zoom','Zoom',100,250,'%']];
+SL.forEach(([k,n,mn,mx,u])=>{const r=document.createElement('div');r.className='sl';r.innerHTML=`<span>${n}</span><input type="range" min="${mn}" max="${mx}" value="${ADJ[k]}"><output>${ADJ[k]}${u}</output>`;
+ const i=r.querySelector('input'),o=r.querySelector('output');i.oninput=()=>{ADJ[k]=+i.value;o.textContent=i.value+u;store.set('dc_adj',ADJ)};r.dataset.k=k;$('sliders').appendChild(r)});
+[['Normal','none'],['B&W','bw'],['Warm','warm'],['Cool','cool'],['Vivid','vivid'],['Soft','soft']].forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.dataset.v=v;$('presets').appendChild(b)});
+const markP=()=>$('presets').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===ADJ.preset));
+$('presets').onclick=e=>{const v=e.target.dataset.v;if(!v)return;ADJ.preset=v;markP();store.set('dc_adj',ADJ)};markP();
+$('flip').checked=ADJ.flip;$('flip').onchange=e=>{ADJ.flip=e.target.checked;store.set('dc_adj',ADJ)};
+$('rst').onclick=()=>{Object.assign(ADJ,{br:100,co:100,sa:100,hue:0,zoom:100,flip:false,preset:'none'});store.set('dc_adj',ADJ);
+ document.querySelectorAll('.sl').forEach(r=>{const k=r.dataset.k,u=SL.find(s=>s[0]===k)[4];r.querySelector('input').value=ADJ[k];r.querySelector('output').textContent=ADJ[k]+u});$('flip').checked=false;markP()};
+$('selCam').onchange=startCam;$('selRes').onchange=startCam;$('selMic').onchange=startMic;['ec','ns','ag'].forEach(i=>$(i).onchange=startMic);
+
+/* ---------- buttons, drawer, theme, chat ---------- */
+$('mic').onclick=()=>{if(!micTrack)return toast('No microphone');muted=!muted;micTrack.enabled=!muted;$('mic').textContent=muted?'🔇 Unmute':'🎤 Mute';$('mic').classList.toggle('on',muted)};
+$('cam').onclick=()=>{camOn=!camOn;$('cam').textContent=camOn?'📷 Camera off':'📷 Camera on';$('cam').classList.toggle('on',!camOn);send({cam:camOn})};
+$('s2').oninput=e=>$('v2').volume=e.target.value/100;$('s3').oninput=e=>$('vs').volume=e.target.value/100;
+$('end').onclick=()=>{camStream&&camStream.getTracks().forEach(t=>t.stop());micTrack&&micTrack.stop();peer&&peer.destroy();st('Left','bad')};
+$('bSet').onclick=()=>{$('dr').classList.toggle('open')};$('dX').onclick=()=>$('dr').classList.remove('open');
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on',p.id==='pg_'+b.dataset.t));if(b.dataset.t==='chat')$('unr').style.display='none'});
+$('bFs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
+document.querySelectorAll('.tile').forEach(t=>t.ondblclick=()=>document.fullscreenElement?document.exitFullscreen():t.requestFullscreen().catch(()=>{}));
+$('pgl').onclick=e=>{const v=e.target.dataset.v;if(!v)return;$('stage').className=v;store.set('dc_pgl',v);$('pgl').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))};
+{const v=store.get('dc_pgl','focus');$('stage').className=v;$('pgl').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+['#6c8cff','#ff6bd6','#3ddc97','#ffb84d','#ff5c6c','#b07cff'].forEach(c=>{const i=document.createElement('i');i.style.background=c;i.onclick=()=>{document.documentElement.style.setProperty('--acc',c);localStorage.setItem('dc_acc',c);document.querySelectorAll('#theme i').forEach(x=>x.classList.toggle('on',x===i))};$('theme').appendChild(i)});
+{const c=localStorage.getItem('dc_acc');if(c){document.documentElement.style.setProperty('--acc',c);document.querySelectorAll('#theme i').forEach(x=>x.classList.toggle('on',x.style.background.replace(/\s/g,'')===hex2rgb(c)))}}
+function hex2rgb(h){const n=parseInt(h.slice(1),16);return `rgb(${n>>16},${n>>8&255},${n&255})`}
+const chatAdd=(who,t)=>{const d=document.createElement('div');d.className='msg '+who;d.textContent=t;$('log').append(d);$('log').scrollTop=1e9};
+const sendChat=()=>{const t=$('ci').value.trim().slice(0,300);if(!t)return;if(send({chat:t})){chatAdd('me',t);$('ci').value=''}};
+$('cs').onclick=sendChat;$('ci').onkeydown=e=>{if(e.key==='Enter')sendChat()};
 </script></body></html>
