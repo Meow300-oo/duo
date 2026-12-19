@@ -127,9 +127,19 @@ select,input[type=text]{width:100%;font:inherit;color:var(--fg);background:var(-
 const $=i=>document.getElementById(i);
 const Pc=window.Peer||window.peerjs.Peer, hid=location.hash.slice(1);
 const st=(t,c)=>{$('stT').textContent=t;$('stp').className='pill '+(c||'')};
-let peer,conn,callObj,PC,tto,camStream,micTrack,hasCam=false,camOn=true,muted=false,allow=true,ac,an,msrc;
+let peer,callObj,PC,tto,camStream,micTrack,hasCam=false,camOn=true,muted=false,allow=true,ac,an,msrc;
 const toast=t=>{const e=$('tt');e.textContent=t;e.classList.add('on');clearTimeout(tto);tto=setTimeout(()=>e.classList.remove('on'),2000)};
-const send=o=>{if(conn&&conn.open){conn.send(o);return true}toast('Not connected to host yet');return false};
+const conns=[];
+const send=o=>{const c=conns.find(x=>x.open);if(c){c.send(o);return true}toast('Not connected to host yet');return false};
+function onData(d){if(!d)return;
+ if(d.ack)toast(d.ok?'✓ '+d.ack.toUpperCase():'✗ '+(d.why||'Ome.tv button not found — host: use Button setup'));
+ if(d.allow!==undefined){allow=!!d.allow;document.body.classList.toggle('locked',!allow);if(!allow)toast('Host turned off remote Start/Stop')}
+ if(d.pong!==undefined)$('png').textContent=(Date.now()-d.pong)+' ms';
+ if(typeof d.chat==='string'){chatAdd('them',d.chat.slice(0,300));if(!$('dr').classList.contains('open')||!$('pg_chat').classList.contains('on')){$('unr').style.display='block';toast('💬 '+d.chat.slice(0,60))}}}
+function hookConn(c){conns.push(c);
+ c.on('open',()=>{const n=$('nm').value.trim();if(n)c.send({set:{n2:n}});c.send({cam:camOn})});
+ c.on('data',onData);
+ c.on('close',()=>{const i=conns.indexOf(c);if(i>=0)conns.splice(i,1)})}
 const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 
 /* ---------- camera pipeline: raw camera -> canvas (adjustments) -> sent track. Worker timer so it never throttles in background ---------- */
@@ -191,26 +201,19 @@ async function startMic(){
  draw();
  const outS=new MediaStream([out.captureStream(30).getVideoTracks()[0]].concat(micTrack?[micTrack]:[]));
  peer=new Pc();
- peer.on('open',()=>{
-  conn=peer.connect(hid);
-  conn.on('open',()=>{const n=$('nm').value.trim();if(n)send({set:{n2:n}});send({cam:camOn})});
-  conn.on('data',d=>{if(!d)return;
-   if(d.ack)toast(d.ok?'✓ '+d.ack.toUpperCase():'✗ '+(d.why||'Ome.tv button not found — host: use Button setup'));
-   if(d.allow!==undefined){allow=!!d.allow;document.body.classList.toggle('locked',!allow);if(!allow)toast('Host turned off remote Start/Stop')}
-   if(d.pong!==undefined)$('png').textContent=(Date.now()-d.pong)+' ms';
-   if(typeof d.chat==='string'){chatAdd('them',d.chat.slice(0,300));if(!$('dr').classList.contains('open')||!$('pg_chat').classList.contains('on')){$('unr').style.display='block';toast('💬 '+d.chat.slice(0,60))}}});
-  callObj=peer.call(hid,outS,{metadata:{t:'friend'}});st('Connecting…');
-  callObj.on('stream',s=>{$('v2').srcObject=s;$('v2').play().catch(()=>{});$('phH').hidden=true;st('Negotiating…');const pc=PC=callObj.peerConnection,upd=()=>{const x=pc.iceConnectionState;if(x==='connected'||x==='completed')st('Connected','ok');else if(x==='failed')st('Media could not connect (network blocks the direct link)','bad')};pc.addEventListener('iceconnectionstatechange',upd);upd()});
-  callObj.on('close',()=>{$('v2').srcObject=null;$('phH').hidden=false;st('Host left','bad')});
- });
+ peer.on('open',()=>{hookConn(peer.connect(hid));st('Connecting…')}); // only a "hello": the host calls us back and we answer with camera + mic
+ peer.on('connection',c=>hookConn(c));
  peer.on('call',c=>{
+  if(c.metadata&&c.metadata.t==='host'){callObj=c;c.answer(outS);
+   c.on('stream',s=>{if(callObj!==c)return;$('v2').srcObject=s;$('v2').play().catch(()=>{});$('phH').hidden=true;st('Negotiating…');const pc=PC=c.peerConnection,upd=()=>{const x=pc.iceConnectionState;if(x==='connected'||x==='completed')st('Connected','ok');else if(x==='failed')st('Media could not connect (network blocks the direct link)','bad')};pc.addEventListener('iceconnectionstatechange',upd);upd()});
+   c.on('close',()=>{if(callObj!==c)return;$('v2').srcObject=null;$('phH').hidden=false;st('Host left','bad')});return}
   if(c.metadata&&c.metadata.t==='mix'){c.answer();c.on('stream',s=>{$('vm').srcObject=s;$('phM').hidden=true;$('vm').play().catch(()=>{})});c.on('close',()=>{$('vm').srcObject=null;$('phM').hidden=false});return}
   if(!c.metadata||c.metadata.t!=='stranger')return c.close();c.answer();
   c.on('stream',s=>{$('vs').srcObject=s;$('phS').hidden=true;$('vs').play().catch(()=>{})});
   c.on('close',()=>{$('vs').srcObject=null;$('phS').hidden=false})});
  peer.on('error',e=>st(e.type==='peer-unavailable'?'Host not found — is Start Duo active?':'Error: '+e.type,'bad'));
 })();
-setInterval(()=>{if(conn&&conn.open)conn.send({ping:Date.now()})},2000);
+setInterval(()=>{const c=conns.find(x=>x.open);if(c)c.send({ping:Date.now()})},2000);
 setInterval(async()=>{if(!PC)return;let rf=0,sf=0;(await PC.getStats()).forEach(r=>{if(r.kind==='video'){if(r.type==='inbound-rtp')rf=r.framesDecoded||0;if(r.type==='outbound-rtp')sf=r.framesEncoded||0}});$('dg').textContent='Video in: '+rf+' frames · out: '+sf+' frames'},1000);
 
 /* ---------- Ome-style Start / Stop: fire on pointerdown, zero delay ---------- */
