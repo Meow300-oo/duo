@@ -31,8 +31,9 @@ const Pc=window.Peer||window.peerjs.Peer, hid=location.hash.slice(1);
 let local,peer,conn;
 (async()=>{
  if(!hid)return st('Invalid link','bad');
- try{local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:{width:{ideal:1280},height:{ideal:720}}});}
- catch(e){return st('Camera/microphone permission is required','bad')}
+ const A={echoCancellation:true,noiseSuppression:true,autoGainControl:true},V={width:{ideal:1280},height:{ideal:720}};let err;
+ for(const c of [{audio:A,video:V},{audio:A,video:false},{audio:false,video:V}]){try{local=await navigator.mediaDevices.getUserMedia(c);break}catch(e){err=e}}
+ if(!local)return st('Cannot use camera/microphone: '+err.name+(err.message?' - '+err.message:''),'bad');
  $('v1').srcObject=local; peer=new Pc();
  peer.on('open',()=>{ conn=peer.connect(hid); const c=peer.call(hid,local,{metadata:{t:'friend'}}); st('Connecting…');
    c.on('stream',s=>{$('v2').srcObject=s;st('Connected','ok')}); c.on('close',()=>{$('v2').srcObject=null;st('Host left','bad')}); });
@@ -40,8 +41,8 @@ let local,peer,conn;
    c.on('stream',s=>{$('vs').srcObject=s;$('pip').style.display='block'}); c.on('close',()=>{$('vs').srcObject=null;$('pip').style.display='none'}); });
  peer.on('error',e=>st(e.type==='peer-unavailable'?'Host not found — is Start Duo active?':'Error: '+e.type,'bad'));
 })();
-$('mic').onclick=()=>{const t=local.getAudioTracks()[0];t.enabled=!t.enabled;$('mic').textContent=t.enabled?'Mute':'Unmute';$('mic').classList.toggle('off',!t.enabled)};
-$('cam').onclick=()=>{const t=local.getVideoTracks()[0];t.enabled=!t.enabled;$('cam').textContent=t.enabled?'Camera off':'Camera on';$('cam').classList.toggle('off',!t.enabled);$('t1').classList.toggle('cam-off',!t.enabled);conn&&conn.open&&conn.send({cam:t.enabled})};
+$('mic').onclick=()=>{const t=local.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;$('mic').textContent=t.enabled?'Mute':'Unmute';$('mic').classList.toggle('off',!t.enabled)};
+$('cam').onclick=()=>{const t=local.getVideoTracks()[0];if(!t)return;t.enabled=!t.enabled;$('cam').textContent=t.enabled?'Camera off':'Camera on';$('cam').classList.toggle('off',!t.enabled);$('t1').classList.toggle('cam-off',!t.enabled);conn&&conn.open&&conn.send({cam:t.enabled})};
 $('s2').oninput=e=>$('v2').volume=e.target.value/100; $('s3').oninput=e=>$('vs').volume=e.target.value/100;
 $('end').onclick=()=>{local&&local.getTracks().forEach(t=>t.stop());peer&&peer.destroy();st('Left')};
 </script></body></html>
