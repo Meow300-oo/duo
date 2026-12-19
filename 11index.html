@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DuoConnect</title>
+<style>
+:root{--bg:#0b0d12;--panel:#141821;--line:#232a38;--fg:#e8ecf4;--mut:#8b95a9;--acc:#6c8cff;--bad:#ff5c6c;--ok:#3ddc97}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:radial-gradient(1200px 600px at 20% -10%,#1a2140,transparent),var(--bg);color:var(--fg);font:15px Inter,Segoe UI,system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:14px 22px}.logo{font-weight:700;font-size:20px}.logo b{color:var(--acc)}
+#st{margin-left:auto;color:var(--mut)}#st.ok{color:var(--ok)}#st.bad{color:var(--bad)}
+#stage{flex:1;min-height:0;padding:0 22px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile{position:relative;background:#000;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.tile video{flex:1;min-height:0;width:100%;object-fit:contain;background:#05060a}
+.ph{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:var(--panel);color:var(--mut);font-size:20px}.cam-off .ph{display:flex}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border-top:1px solid var(--line)}.bar span{color:var(--mut);min-width:80px}.bar input{flex:1;accent-color:var(--acc)}
+#pip{position:absolute;right:12px;top:12px;width:34%;border-radius:12px;overflow:hidden;border:1px solid var(--line);z-index:2;display:none;background:#000}#pip video{width:100%;display:block}
+#pip input{width:100%;accent-color:var(--acc)}
+#ctl{display:flex;justify-content:center;gap:10px;padding:14px}
+button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;cursor:pointer}button.off{background:var(--bad);border-color:var(--bad)}
+@media(max-width:800px){#stage{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+</style></head><body>
+<header><div class="logo">Duo<b>Connect</b></div><div id="st">Starting…</div></header>
+<section id="stage">
+ <div class="tile" id="t1"><video id="v1" autoplay playsinline muted></video><div class="ph">Camera off</div><div class="bar"><span>You</span></div></div>
+ <div class="tile"><video id="v2" autoplay playsinline></video>
+  <div id="pip"><video id="vs" autoplay playsinline></video><input type="range" id="s3" min="0" max="100" value="100" title="Stranger volume"></div>
+  <div class="bar"><span>Your friend</span><input type="range" id="s2" min="0" max="100" value="100"></div></div>
+</section>
+<div id="ctl"><button id="mic">Mute</button><button id="cam">Camera off</button><button class="off" id="end">Leave</button></div>
+<script src="peerjs.min.js"></script>
+<script>
+const $=i=>document.getElementById(i), st=(t,c)=>{$('st').textContent=t;$('st').className=c||''};
+const Pc=window.Peer||window.peerjs.Peer, hid=location.hash.slice(1);
+let local,peer,conn;
+(async()=>{
+ if(!hid)return st('Invalid link','bad');
+ try{local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:{width:{ideal:1280},height:{ideal:720}}});}
+ catch(e){return st('Camera/microphone permission is required','bad')}
+ $('v1').srcObject=local; peer=new Pc();
+ peer.on('open',()=>{ conn=peer.connect(hid); const c=peer.call(hid,local,{metadata:{t:'friend'}}); st('Connecting…');
+   c.on('stream',s=>{$('v2').srcObject=s;st('Connected','ok')}); c.on('close',()=>{$('v2').srcObject=null;st('Host left','bad')}); });
+ peer.on('call',c=>{ if(!c.metadata||c.metadata.t!=='stranger')return c.close(); c.answer();
+   c.on('stream',s=>{$('vs').srcObject=s;$('pip').style.display='block'}); c.on('close',()=>{$('vs').srcObject=null;$('pip').style.display='none'}); });
+ peer.on('error',e=>st(e.type==='peer-unavailable'?'Host not found — is Start Duo active?':'Error: '+e.type,'bad'));
+})();
+$('mic').onclick=()=>{const t=local.getAudioTracks()[0];t.enabled=!t.enabled;$('mic').textContent=t.enabled?'Mute':'Unmute';$('mic').classList.toggle('off',!t.enabled)};
+$('cam').onclick=()=>{const t=local.getVideoTracks()[0];t.enabled=!t.enabled;$('cam').textContent=t.enabled?'Camera off':'Camera on';$('cam').classList.toggle('off',!t.enabled);$('t1').classList.toggle('cam-off',!t.enabled);conn&&conn.open&&conn.send({cam:t.enabled})};
+$('s2').oninput=e=>$('v2').volume=e.target.value/100; $('s3').oninput=e=>$('vs').volume=e.target.value/100;
+$('end').onclick=()=>{local&&local.getTracks().forEach(t=>t.stop());peer&&peer.destroy();st('Left')};
+</script></body></html>
