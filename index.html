@@ -24,11 +24,12 @@ button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
   <div class="bar"><span>Your friend</span><input type="range" id="s2" min="0" max="100" value="100"></div></div>
 </section>
 <div id="ctl"><button id="mic">Mute</button><button id="cam">Camera off</button><button class="off" id="end">Leave</button></div>
+<div id="dg" style="text-align:center;color:var(--mut);font-size:12px;padding-bottom:10px"></div>
 <script src="peerjs.min.js"></script>
 <script>
 const $=i=>document.getElementById(i), st=(t,c)=>{$('st').textContent=t;$('st').className=c||''};
 const Pc=window.Peer||window.peerjs.Peer, hid=location.hash.slice(1);
-let local,peer,conn;
+let local,peer,conn,PC;
 (async()=>{
  if(!hid)return st('Invalid link','bad');
  const A={echoCancellation:true,noiseSuppression:true,autoGainControl:true},V={width:{ideal:1280},height:{ideal:720}};let err;
@@ -37,11 +38,12 @@ let local,peer,conn;
  if(!local.getVideoTracks().length){$('t1').classList.add('cam-off');$('t1').querySelector('.bar span').textContent='NO CAMERA — only mic is sent';}
  $('v1').srcObject=local; peer=new Pc();
  peer.on('open',()=>{ conn=peer.connect(hid); const c=peer.call(hid,local,{metadata:{t:'friend'}}); st('Connecting…');
-   c.on('stream',s=>{$('v2').srcObject=s;$('v2').play().catch(()=>{});st('Negotiating…');const pc=c.peerConnection,upd=()=>{const x=pc.iceConnectionState;if(x==='connected'||x==='completed')st('Connected','ok');else if(x==='failed')st('Media could not connect (network blocks the direct link)','bad');};pc.addEventListener('iceconnectionstatechange',upd);upd();}); c.on('close',()=>{$('v2').srcObject=null;st('Host left','bad')}); });
+   c.on('stream',s=>{$('v2').srcObject=s;$('v2').play().catch(()=>{});st('Negotiating…');const pc=PC=c.peerConnection,upd=()=>{const x=pc.iceConnectionState;if(x==='connected'||x==='completed')st('Connected','ok');else if(x==='failed')st('Media could not connect (network blocks the direct link)','bad');};pc.addEventListener('iceconnectionstatechange',upd);upd();}); c.on('close',()=>{$('v2').srcObject=null;st('Host left','bad')}); });
  peer.on('call',c=>{ if(!c.metadata||c.metadata.t!=='stranger')return c.close(); c.answer();
    c.on('stream',s=>{$('vs').srcObject=s;$('pip').style.display='block'}); c.on('close',()=>{$('vs').srcObject=null;$('pip').style.display='none'}); });
  peer.on('error',e=>st(e.type==='peer-unavailable'?'Host not found — is Start Duo active?':'Error: '+e.type,'bad'));
 })();
+setInterval(async()=>{if(!PC)return;let rf=0,sf=0;(await PC.getStats()).forEach(r=>{if(r.kind==='video'){if(r.type==='inbound-rtp')rf=r.framesDecoded||0;if(r.type==='outbound-rtp')sf=r.framesEncoded||0}});const vt=local&&local.getVideoTracks()[0];$('dg').textContent='Receiving video: '+rf+' frames · Sending video: '+sf+' frames · your camera: '+(vt?(vt.muted?'NO FRAMES (muted)':vt.readyState):'none');},1000);
 $('mic').onclick=()=>{const t=local.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;$('mic').textContent=t.enabled?'Mute':'Unmute';$('mic').classList.toggle('off',!t.enabled)};
 $('cam').onclick=()=>{const t=local.getVideoTracks()[0];if(!t)return;t.enabled=!t.enabled;$('cam').textContent=t.enabled?'Camera off':'Camera on';$('cam').classList.toggle('off',!t.enabled);$('t1').classList.toggle('cam-off',!t.enabled);conn&&conn.open&&conn.send({cam:t.enabled})};
 $('s2').oninput=e=>$('v2').volume=e.target.value/100; $('s3').oninput=e=>$('vs').volume=e.target.value/100;
